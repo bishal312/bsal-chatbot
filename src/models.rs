@@ -65,3 +65,66 @@ fn make_title(text: &str) -> String {
         format!("{}...", short.trim_end())
     }
 }
+
+#[derive(Debug, Serialize)]
+pub struct ConversationSummary {
+    pub id: Uuid,
+    pub title: String,
+    pub updated_at: DateTime<Utc>,
+    pub message_count: usize,
+}
+
+impl From<&Conversation> for ConversationSummary {
+    fn from(c: &Conversation) -> Self {
+        Self {
+            id: c.id,
+            title: c.title.clone(),
+            updated_at: c.updated_at,
+            message_count: c.messages.len(),
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct SendMessageResponse {
+    pub reply: String,
+}
+
+pub enum StreamUpdate {
+    Delta(String),
+    Done,
+    Error(String),
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn short_titles_are_kept() {
+        assert_eq!(make_title("Hello world!"), "Hello world!".to_string());
+    }
+
+    #[test]
+    fn long_title_are_truncated() {
+        let title = make_title(&"a".repeat(100));
+
+        assert_eq!(title.chars().count(), 43);
+        assert!(title.ends_with("..."));
+    }
+
+    #[test]
+    fn whitespace_is_collapsed() {
+        assert_eq!(make_title("hi\n \n their"), "hi their".to_string());
+    }
+
+    #[test]
+    fn first_user_message_sets_title() {
+        let mut convo = Conversation::new();
+        convo.push(Message::new(Role::User, "What is Rust?"));
+        convo.push(Message::new(Role::User, "What is Go?"));
+
+        assert_eq!(convo.title, "What is Rust?".to_string());
+        assert_eq!(convo.messages.len(), 2);
+    }
+}
