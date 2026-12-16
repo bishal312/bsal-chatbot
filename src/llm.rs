@@ -1,6 +1,3 @@
-use std::env;
-
-use axum::response::ResponseParts;
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
@@ -89,3 +86,43 @@ struct ApiErrorEnvelope {
 struct ApiErrorBody {
     message: String,
 }
+
+impl ApiResponse {
+    fn text(&self) -> String {
+        self.candidates
+            .first()
+            .and_then(|c| c.content.as_ref())
+            .map(|content| {
+                content
+                    .parts
+                    .iter()
+                    .filter(|p| !p.thought)
+                    .map(|p| p.text.as_str())
+                    .collect::<String>()
+            })
+            .unwrap_or_default()
+    }
+
+    fn problm(&self) -> Option<String> {
+        if let Some(error) = &self.error {
+            return Some(error.message.clone());
+        }
+
+        self.prompt_feedback
+            .as_ref()
+            .and_then(|feedback| feedback.block_reason.clone())
+            .map(|reason| {
+                format!(
+                    "Gemini blocked this message ({}) try rephrasing the content",
+                    reason
+                )
+            })
+    }
+
+}
+fn api_role(role: Role) -> &'static str {
+    match role {
+        Role::User => "user",
+        Role::Assistant => "model",
+    }
+} 
