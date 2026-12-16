@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
@@ -118,11 +120,98 @@ impl ApiResponse {
                 )
             })
     }
-
 }
+
 fn api_role(role: Role) -> &'static str {
     match role {
         Role::User => "user",
         Role::Assistant => "model",
     }
-} 
+}
+
+impl LlmClient {
+    pub fn new(config: Config) -> Self {
+        let http = reqwest::Client::builder()
+            .connect_timeout(Duration::from_secs(10))
+            .build()
+            .expect("Failed to create HTTP client");
+
+        Self { http, config }
+    }
+
+    fn build_request(&self, history: &[Message], stream: bool) -> reqwest::RequestBuilder {
+        let start = history.len().saturating_sub(MAX_HISTORY_MESSAGE);
+        let mut recent = &history[start..];
+
+        if recent.first().map(|m| m.role) == Some(Role::Assistant) {
+            recent = &recent[1..];
+        }
+
+        let contents = recent
+            .iter()
+            .map(|m| ApiContent {
+                role: Some(api_role(m.role)),
+                parts: vec![ApiPart { text: &m.content }],
+            })
+            .collect();
+
+        let body = ApiRequest {
+            system_instruction: ApiContent {
+                role: None,
+                parts: vec![ApiPart {
+                    text: &self.config.system_prompt,
+                }],
+            },
+            contents,
+            generation_config: GenerationConfig {
+                max_output_tokens: self.config.max_tokens,
+            },
+        };
+
+        let action = if stream {
+            "streamGenerateContent?alt=sse"
+        } else {
+            "generateContent"
+        };
+        let url = format!("{API_BASE}/{}/{action}", self.config.model);
+
+        self.http
+            .post(url)
+            .header("x-goog-api-key", &self.config.api_key)
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .body(serde_json::to_vec(&body).expect("Failed to serialize API request"))
+    }
+
+    pub async fn complete(&self, history: &[Message]) -> Result<String, AppError> {
+        let resp = self.build_request(history, false).send().await?;
+        let resp = check_status(resp).await?;
+        let data: ApiResponse = resp.json().await?;
+
+        if let Some(problem) = data.problm() {
+            return Err(AppError::Llm(problem));
+        }
+
+        let text = data.text();
+        if text.is_empty() {
+            return Err(AppError::Llm("empty response".to_string()));
+        }
+        Ok(text)
+    }
+
+    pub async fn stream(
+        &self,
+        history: &[Message],
+        tx: &mpsc::Sender<StreamUpdate>,
+    ) -> Result<String, AppError> {
+        let resp = self.build_request(history, true).send().await?;
+        let resp = check_status(resp).await?;
+
+        let mut bytes = resp.bytes_stream();
+        let mut buffer = Vec<u8> = Vec::new();
+        let mut full_text = String::new();
+
+        while let Some(chunk) = bytes.next().await {
+            buffer.extend_from_slice(&chunk?);
+        }
+    }
+}
