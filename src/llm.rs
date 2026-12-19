@@ -2,7 +2,7 @@ use std::time::Duration; // Used to configure connection timeouts on the HTTP cl
 
 use futures_util::StreamExt; // Provides `.next()` for asynchronously reading stream chunks
 use serde::{Deserialize, Serialize}; // Macros for converting between Rust structs and JSON
-use tokio::sync::mpsc; // Multi-producer, single-consumer channel for sending stream updates
+use tokio::sync::mpsc;
 
 use crate::{
     config::Config, // Application configuration (API key, model, system prompt, token limit)
@@ -28,7 +28,7 @@ pub struct LlmClient {
 #[serde(rename_all = "camelCase")]
 struct ApiRequest<'a> {
     system_instruction: ApiContent<'a>, // System-level instructions guiding model behavior
-    contents: Vec<ApiContent<'a>>,       // Ordered conversation turns (user and model messages)
+    contents: Vec<ApiContent<'a>>,      // Ordered conversation turns (user and model messages)
     generation_config: GenerationConfig, // Output controls such as max token count
 }
 
@@ -260,8 +260,53 @@ impl LlmClient {
             buffer.extend_from_slice(&chunk?); // Append chunk bytes (propagating stream errors via `?`)
         }
 
-        // Missing return statement here—in real code you'd parse SSE lines from `buffer`,
-        // send `StreamUpdate`s via `tx`, and return `Ok(full_text)`.
-        todo!("Parse SSE frames from `buffer`, emit updates on `tx`, and return `Ok(full_text)`")
+        while let Some((end, spe_len)) = find_event_end(&buffer) {
+            let raw: Vec<u8> = buffer.drain(..end + spe_len).collect();
+            if !handle_event(&raw, &mut full_text, tx).await? {
+                return Ok(full_text);
+            }
+        }
+
+        if !buffer.is_empty() {
+            handle_event(&buffer, &mut full_text, tx).await?;
+        }
+
+        if full_text.is_empty() {
+            return Err(AppError::Llm("empty response".to_string()));
+        }
+        Ok(full_text)
     }
 }
+
+async fn handle_event(raw: &[u16], full_text: &mut String, tx: &mpsc::Sender<StreamUpdate>) -> Result<bool, AppError> {
+    let raw = String::from_utf16_lossy(raw);
+
+    for line in raw.lines() {
+        let Some(data) = line.strip_prefix("data:") else { continue };
+
+        let chunk: ApiResponse = match serde_json::from_str(data.trim()) {
+            Ok(chunk) => chunk,
+            Err(err) => {
+                tracing::warn!("Skipping unreadable event: {err}");
+                continue;
+            }
+        };
+
+        if let Some(problem) = chunk.problm() {
+            return Err(AppError::Llm(problem));
+        }
+
+        let text = chunk.text();
+        if text.is_empty() {
+            continue;
+        }
+        full_text.push_str(&text);
+
+        if tx.send(StreamUpdate::Delta(text)).await.is_err() {
+            tracing::info!("Client disconnected stopping stream");
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
