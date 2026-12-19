@@ -278,11 +278,17 @@ impl LlmClient {
     }
 }
 
-async fn handle_event(raw: &[u16], full_text: &mut String, tx: &mpsc::Sender<StreamUpdate>) -> Result<bool, AppError> {
+async fn handle_event(
+    raw: &[u16],
+    full_text: &mut String,
+    tx: &mpsc::Sender<StreamUpdate>,
+) -> Result<bool, AppError> {
     let raw = String::from_utf16_lossy(raw);
 
     for line in raw.lines() {
-        let Some(data) = line.strip_prefix("data:") else { continue };
+        let Some(data) = line.strip_prefix("data:") else {
+            continue;
+        };
 
         let chunk: ApiResponse = match serde_json::from_str(data.trim()) {
             Ok(chunk) => chunk,
@@ -326,4 +332,18 @@ async fn check_status(resp: reqwest::Response) -> Result<reqwest::Response, AppE
         .unwrap_or(body);
 
     Err(AppError::Llm(format!("{status}: {message}")))
+}
+
+fn find_event_end(buf: &[u8]) -> Option<(usize, usize)> {
+    let lf = buf.windows(2).position(|w| w == b"\n\n").map(|p| (p, 2));
+
+    let crlf = buf
+        .windows(4)
+        .position(|w| w == b"\r\n\r\n")
+        .map(|p| (p, 4));
+
+    match (lf, crlf) {
+        (Some(a), Some(b)) => Some(if a.0 < b.0 { a } else { b }),
+        (a, b) => a.or(b),
+    }
 }
