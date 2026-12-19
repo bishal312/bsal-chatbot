@@ -310,3 +310,20 @@ async fn handle_event(raw: &[u16], full_text: &mut String, tx: &mpsc::Sender<Str
     Ok(true)
 }
 
+async fn check_status(resp: reqwest::Response) -> Result<reqwest::Response, AppError> {
+    let status = resp.status();
+    if status.is_success() {
+        return Ok(resp);
+    }
+
+    if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+        return Err(AppError::Llm("rate limit".to_string()));
+    }
+
+    let body = resp.text().await.unwrap_or_default();
+    let message = serde_json::from_str::<ApiErrorEnvelope>(&body)
+        .map(|e| e.error.message)
+        .unwrap_or(body);
+
+    Err(AppError::Llm(format!("{status}: {message}")))
+}
