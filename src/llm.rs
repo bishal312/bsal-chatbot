@@ -131,7 +131,7 @@ impl ApiResponse {
 
     /// Checks whether the response contains an API error or a safety block reason.
     /// Returns `Some(message)` if there is an issue, or `None` if everything looks clear.
-    fn problm(&self) -> Option<String> {
+    fn problem(&self) -> Option<String> {
         // Prioritize explicit error messages if present
         if let Some(error) = &self.error {
             return Some(error.message.clone());
@@ -227,7 +227,7 @@ impl LlmClient {
         let data: ApiResponse = resp.json().await?; // Parse JSON body into `ApiResponse`
 
         // Surface any API error or prompt block reason as an `AppError::Llm`
-        if let Some(problem) = data.problm() {
+        if let Some(problem) = data.problem() {
             return Err(AppError::Llm(problem));
         }
 
@@ -298,7 +298,7 @@ async fn handle_event(
             }
         };
 
-        if let Some(problem) = chunk.problm() {
+        if let Some(problem) = chunk.problem() {
             return Err(AppError::Llm(problem));
         }
 
