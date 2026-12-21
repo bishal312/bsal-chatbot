@@ -279,11 +279,11 @@ impl LlmClient {
 }
 
 async fn handle_event(
-    raw: &[u16],
+    raw: &[u8],
     full_text: &mut String,
     tx: &mpsc::Sender<StreamUpdate>,
 ) -> Result<bool, AppError> {
-    let raw = String::from_utf16_lossy(raw);
+    let raw = String::from_utf8_lossy(raw);
 
     for line in raw.lines() {
         let Some(data) = line.strip_prefix("data:") else {
