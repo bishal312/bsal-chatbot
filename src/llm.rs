@@ -239,31 +239,28 @@ impl LlmClient {
         Ok(text)
     }
 
-    /// Initiates a streaming request and reads raw byte chunks from the response stream.
-    /// (Note: SSE event parsing, sending over `tx`, and returning `full_text` are still incomplete here.)
+    /// Streams text deltas from Gemini and returns the complete response when finished.
     pub async fn stream(
         &self,
         history: &[Message],
-        tx: &mpsc::Sender<StreamUpdate>, // Channel sender intended for pushing incremental updates
+        tx: &mpsc::Sender<StreamUpdate>,
     ) -> Result<String, AppError> {
-        let _ = tx; // Avoids unused-variable warning while streaming send logic isn't wired up yet
-        let resp = self.build_request(history, true).send().await?; // Send streaming POST request
-        let resp = check_status(resp).await?; // Ensure HTTP status is valid before reading stream
+        let resp = self.build_request(history, true).send().await?;
+        let resp = check_status(resp).await?;
 
-        let mut bytes = resp.bytes_stream(); // Async byte stream from the HTTP response
-        let mut buffer: Vec<u8> = Vec::new(); // Buffer to accumulate incoming chunks across network boundaries
-        let mut full_text = String::new(); // Accumulator for the full assembled response text
-        let _ = &mut full_text; // Placeholder until chunk parsing appends to `full_text`
+        let mut bytes = resp.bytes_stream();
+        let mut buffer: Vec<u8> = Vec::new();
+        let mut full_text = String::new();
 
-        // Read chunks as they arrive over the network
         while let Some(chunk) = bytes.next().await {
-            buffer.extend_from_slice(&chunk?); // Append chunk bytes (propagating stream errors via `?`)
-        }
+            buffer.extend_from_slice(&chunk?);
 
-        while let Some((end, spe_len)) = find_event_end(&buffer) {
-            let raw: Vec<u8> = buffer.drain(..end + spe_len).collect();
-            if !handle_event(&raw, &mut full_text, tx).await? {
-                return Ok(full_text);
+            // Network chunks may split an SSE event, so retain partial data and handle complete events immediately.
+            while let Some((end, sep_len)) = find_event_end(&buffer) {
+                let raw: Vec<u8> = buffer.drain(..end + sep_len).collect();
+                if !handle_event(&raw, &mut full_text, tx).await? {
+                    return Ok(full_text);
+                }
             }
         }
 
