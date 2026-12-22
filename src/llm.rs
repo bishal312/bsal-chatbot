@@ -360,7 +360,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
     fn reads_text_and_skips_thoughts() {
         let json = r#"{"candidates":[{"content":{"role":"model","parts":[{"text":"thinking...","thought":true},{"text":"Hi"},{"text":" there"}]}}]}"#;
         let resp: ApiResponse = serde_json::from_str(json).unwrap();
