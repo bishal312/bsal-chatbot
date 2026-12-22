@@ -1,11 +1,35 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <title>Commonplace — AI chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/script.js" defer></script>
 </head>
 <body>
-    
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Conversation history">
+      <div class="brand"><div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div><span>commonplace</span></div>
+      <button class="new-chat" id="new-chat"><span class="plus">+</span> New conversation <kbd>N</kbd></button>
+      <div class="history-label">YOUR SPACE <span id="chat-count"></span></div>
+      <nav id="conversation-list" class="conversation-list" aria-label="Recent conversations"></nav>
+      <div class="sidebar-bottom"><div class="profile"><div class="avatar">Y</div><div class="profile-copy"><strong>Your workspace</strong><span>Personal plan</span></div><span class="profile-more">···</span></div></div>
+    </aside>
+    <main class="main-panel">
+      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Toggle sidebar">☰</button><div class="model-label"><span class="status-dot"></span> Commonplace <span class="model-tag">AI</span></div><button class="top-action" id="share-button" title="Copy conversation link" aria-label="Copy conversation link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5"/></svg><span>Share</span></button></header>
+      <section class="chat-scroll" id="chat-scroll" aria-live="polite">
+        <div class="welcome" id="welcome"><div class="welcome-icon"><span></span><span></span><span></span></div><p class="eyebrow">A CLEARER WAY TO THINK</p><h1>Good to see you.<br><em>What’s on your mind?</em></h1><p class="welcome-sub">A space to explore ideas, find answers, and get things done.</p>
+          <div class="suggestions"><button class="suggestion" data-prompt="Help me plan a focused and balanced week"><span class="suggestion-icon mint">↗</span><span><strong>Plan my week</strong><small>Make room for what matters</small></span><span class="suggestion-arrow">↗</span></button><button class="suggestion" data-prompt="Explain a complex idea in simple terms"><span class="suggestion-icon peach">✳</span><span><strong>Make sense of something</strong><small>Break a big idea into pieces</small></span><span class="suggestion-arrow">↗</span></button><button class="suggestion" data-prompt="Help me brainstorm creative ideas for a project"><span class="suggestion-icon lilac">✦</span><span><strong>Start with a spark</strong><small>Brainstorm something new</small></span><span class="suggestion-arrow">↗</span></button><button class="suggestion" data-prompt="What can you help me with?"><span class="suggestion-icon yellow">⌘</span><span><strong>See what’s possible</strong><small>Explore what I can do</small></span><span class="suggestion-arrow">↗</span></button></div>
+        </div><div class="messages" id="messages"></div>
+      </section>
+      <div class="composer-wrap"><form class="composer" id="composer"><textarea id="message-input" rows="1" maxlength="8000" placeholder="Ask anything, or share what you’re thinking…" aria-label="Message"></textarea><div class="composer-footer"><div class="composer-hint"><span class="sparkle">✳</span> Thoughtful answers, one conversation at a time</div><div class="composer-controls"><span class="char-count" id="char-count"></span><button class="send-button" id="send-button" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M12 19V5m0 0L6 11m6-6 6 6"/></svg></button></div></div></form><p class="disclaimer">AI can make mistakes. Check important information.</p></div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
 </body>
 </html>
