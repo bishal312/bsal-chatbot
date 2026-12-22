@@ -16,7 +16,7 @@ use axum::{
 };
 use futures_util::stream::{Stream, StreamExt};
 use serde_json::{Value, json};
-use std::{convert::Infallible};
+use std::convert::Infallible;
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use uuid::Uuid;
@@ -82,7 +82,7 @@ async fn delete_conversation(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn validate_content(raw: &str) -> Result<String, AppError> {
+fn validate_content(raw: &str) -> Result<String, AppError> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err(AppError::BadRequest(
@@ -103,7 +103,7 @@ async fn send_message(
     Path(id): Path<Uuid>,
     Json(req): Json<SendMessageRequest>,
 ) -> Result<Json<SendMessageResponse>, AppError> {
-    let content = validate_content(&req.content).await?;
+    let content = validate_content(&req.content)?;
     let convo = state
         .store
         .add_message(id, Message::new(Role::User, content))
@@ -125,7 +125,7 @@ async fn stream_messages(
     Path(id): Path<Uuid>,
     Json(req): Json<SendMessageRequest>,
 ) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, AppError> {
-    let content = validate_content(&req.content).await?;
+    let content = validate_content(&req.content)?;
     let convo = state
         .store
         .add_message(id, Message::new(Role::User, content))
