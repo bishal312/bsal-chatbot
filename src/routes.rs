@@ -14,10 +14,9 @@ use axum::{
     response::sse::{Event, KeepAlive, Sse},
     routing::{get, post},
 };
-use chrono::format::Item;
 use futures_util::stream::{Stream, StreamExt};
 use serde_json::{Value, json};
-use std::{convert::Infallible, fmt::format};
+use std::{convert::Infallible};
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 use uuid::Uuid;
