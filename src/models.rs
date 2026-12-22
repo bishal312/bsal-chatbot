@@ -88,7 +88,12 @@ impl From<&Conversation> for ConversationSummary {
 
 #[derive(Debug, Serialize)]
 pub struct SendMessageResponse {
-    pub reply: String,
+    pub reply: Message,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SendMessageRequest {
+    pub content: String,
 }
 
 pub enum StreamUpdate {
