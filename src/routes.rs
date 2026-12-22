@@ -34,16 +34,16 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/api/health", get(health))
         .route(
-            "/api/conversation",
+            "/api/conversations",
             get(list_conversations).post(create_conversations),
         )
         .route(
-            "/api/conversation/{id}",
+            "/api/conversations/{id}",
             get(get_conversation).delete(delete_conversation),
         )
-        .route("/api/conversation/{id}/message", post(send_message))
+        .route("/api/conversations/{id}/messages", post(send_message))
         .route(
-            "/api/conversation/{id}/message/stream",
+            "/api/conversations/{id}/messages/stream",
             post(stream_messages),
         )
         .with_state(state)

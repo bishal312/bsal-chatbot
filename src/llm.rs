@@ -210,7 +210,7 @@ impl LlmClient {
         } else {
             "generateContent"
         };
-        let url = format!("{API_BASE}/{}/{action}", self.config.model);
+        let url = format!("{API_BASE}/{}:{action}", self.config.model);
 
         // Build POST request with API key header, JSON content type, and serialized JSON bytes
         self.http
