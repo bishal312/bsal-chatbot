@@ -18,7 +18,7 @@ fn storage_err(e: impl Display) -> AppError {
 }
 
 impl Store {
-    // loading from disk or start empty
+    // Load saved conversations at startup, or begin with an empty chat map.
     pub async fn load(path: impl Into<PathBuf>) -> Self {
         let path = path.into();
         let conversation: Vec<Conversation> = match tokio::fs::read_to_string(&path).await {
@@ -40,7 +40,7 @@ impl Store {
         }
     }
 
-    // write to disk safety
+    // Persist through a temporary file so a write finishes as one atomic replacement.
     async fn persist(&self) -> Result<(), AppError> {
         let _guard = self.save_lock.lock().await;
 

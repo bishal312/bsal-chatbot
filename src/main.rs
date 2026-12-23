@@ -11,6 +11,7 @@ use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() {
+    // Load .env first so all configuration and logging setup can use its values.
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -18,6 +19,7 @@ async fn main() {
         )
         .init();
 
+    // Stop startup clearly if required settings (such as GEMINI_API_KEY) are missing.
     let config = match config::Config::from_env() {
         Ok(cfg) => cfg,
         Err(err) => {
@@ -26,14 +28,18 @@ async fn main() {
         }
     };
 
+    // Store owns saved conversations; LlmClient owns Gemini HTTP settings.
+    // Both are shared by the API handlers through AppState.
     let store = store::Store::load(&config.data_file.clone()).await;
     let llm = llm::LlmClient::new(config.clone());
     let state = routes::AppState { store, llm };
 
+    // Static files are a fallback, so unknown routes can still serve the web UI.
     let app = routes::router(state)
         .fallback_service(ServeDir::new("./static"))
         .layer(TraceLayer::new_for_http());
 
+    // Bind explicitly to localhost; this server is not exposed externally by default.
     let addr = SocketAddr::from(([127, 0, 0, 1], config.port));
 
     let listener = tokio::net::TcpListener::bind(addr)

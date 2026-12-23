@@ -1,4 +1,5 @@
 (() => {
+  // Short DOM helpers keep the UI code easy to read; state is held inside this closure.
   const $ = (selector) => document.querySelector(selector);
   const list = $('#conversation-list');
   const messages = $('#messages');
@@ -20,6 +21,7 @@
   }
 
   async function request(url, options = {}) {
+    // Every API call passes through this function so errors have a consistent format.
     const response = await fetch(url, options);
     if (!response.ok) {
       let message = `Request failed (${response.status})`;
@@ -74,6 +76,7 @@
   }
 
   async function refreshConversations() {
+    // Rebuild the sidebar after create, delete, or open operations.
     const conversations = await request('/api/conversations');
     list.replaceChildren();
     $('#chat-count').textContent = conversations.length ? conversations.length : '';
@@ -137,6 +140,7 @@
   }
 
   async function streamReply(content, target) {
+    // SSE sends generated text as small delta events, then a final done or error event.
     const response = await fetch(`/api/conversations/${currentId}/messages/stream`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
       body: JSON.stringify({ content })

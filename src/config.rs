@@ -12,10 +12,12 @@ pub struct Config {
 
 impl Config {
     pub fn from_env() -> Result<Self, String> {
+        // The API key is required because every Gemini request needs it.
         let api_key = env::var("GEMINI_API_KEY").map_err(|_| {
             "GEMINI_API_KEY environment variable not set".to_string()
         })?;
 
+        // Optional settings use the project's defaults when the environment is unset or invalid.
         let model = env::var("MODEL").unwrap_or_else(|_| "gemini-3.5-flash-lite".to_string());
 
         let max_tokens = env::var("MAX_TOKENS")
