@@ -35,9 +35,13 @@ impl IntoResponse for AppError {
             tracing::error!("{self}");
         }
 
-        (status, Json(json!({
-            "error": self.to_string()
-        }))).into_response()
+        (
+            status,
+            Json(json!({
+                "error": self.to_string()
+            })),
+        )
+            .into_response()
     }
 }
 

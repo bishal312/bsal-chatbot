@@ -120,6 +120,4 @@ impl Store {
         }
         self.persist().await
     }
-
-    
 }
